@@ -1,0 +1,5 @@
+// Manual SDP exchange: no signaling service, no STUN/TURN, intended for same LAN.
+const encode=x=>btoa(JSON.stringify(x));const decode=x=>JSON.parse(atob(x.trim()));
+async function gathered(pc){if(pc.iceGatheringState==='complete')return;await new Promise(resolve=>{const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);resolve();}};pc.addEventListener('icegatheringstatechange',f);setTimeout(()=>{pc.removeEventListener('icegatheringstatechange',f);resolve();},6000);});}
+export async function offer(onChannel){const pc=new RTCPeerConnection({iceServers:[]});const ch=pc.createDataChannel('turbo');onChannel(ch,pc);await pc.setLocalDescription(await pc.createOffer());await gathered(pc);return {pc,code:encode(pc.localDescription),accept:async text=>pc.setRemoteDescription(decode(text))};}
+export async function answer(text,onChannel){const pc=new RTCPeerConnection({iceServers:[]});pc.ondatachannel=e=>onChannel(e.channel,pc);await pc.setRemoteDescription(decode(text));await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);return {pc,code:encode(pc.localDescription)};}
